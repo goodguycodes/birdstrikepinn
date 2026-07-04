@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bird-Strike Response Console — Interactive Demo</title>
+<!-- Fonts load from CDN when online; falls back to system fonts offline. -->
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================ THEME ============================ */
+:root{
+  --paper:#F1F4F8; --panel:#FFFFFF; --ink:#16212C; --muted:#5B6B7C;
+  --steel:#1D4E7A; --steel2:#2B6DA8; --amber:#C77F1F; --ok:#2E7D51;
+  --warn:#A66A12; --bad:#B3402F; --line:#D7DEE7; --grid:rgba(43,91,138,.08);
+  --mono:'IBM Plex Mono',ui-monospace,'Cascadia Mono',Consolas,monospace;
+  --sans:'IBM Plex Sans',system-ui,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{
+  font-family:var(--sans);color:var(--ink);background:var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:28px 28px;
+}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px 60px}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+  padding:26px 0 18px;border-bottom:2px solid var(--ink);margin-bottom:18px;flex-wrap:wrap}
+.brand h1{font-size:19px;font-weight:700;letter-spacing:.02em}
+.brand .sub{font-family:var(--mono);font-size:11.5px;color:var(--muted);
+  letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
+.chip{font-family:var(--mono);font-size:11.5px;padding:6px 12px;
+  border:1px solid var(--line);background:var(--panel);border-radius:3px;color:var(--muted)}
+.chip b{color:var(--steel)}
+.demo-banner{
+  border:1px dashed var(--warn);background:#FDF6E9;color:#7A5410;
+  font-size:12.5px;padding:9px 14px;border-radius:4px;margin-bottom:20px}
+.demo-banner b{font-family:var(--mono);letter-spacing:.06em}
+
+/* ---------- layout ---------- */
+.grid{display:grid;grid-template-columns:400px 1fr;gap:22px}
+@media(max-width:980px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;
+  box-shadow:0 1px 2px rgba(22,33,44,.05)}
+.card .hd{padding:12px 16px;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.eyebrow{font-family:var(--mono);font-size:11px;font-weight:600;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--steel)}
+.card .bd{padding:16px}
+
+/* ---------- inputs ---------- */
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--steel);
+  letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px;padding:0}
+.frow{margin-bottom:12px}
+.frow label{font-size:13px;display:flex;justify-content:space-between;
+  align-items:baseline;margin-bottom:4px}
+.frow label .cur{font-family:var(--mono);font-size:12px;color:var(--steel);font-weight:600}
+.frow .rng{font-family:var(--mono);font-size:10px;color:var(--muted);
+  display:flex;justify-content:space-between;margin-top:2px}
+input[type=range]{width:100%;accent-color:var(--steel)}
+select{font-family:var(--mono);font-size:13px;padding:7px 9px;width:100%;
+  border:1px solid var(--line);border-radius:3px;background:#FBFCFE;color:var(--ink)}
+select:focus,input:focus,button:focus{outline:2px solid var(--steel2);outline-offset:1px}
+.selrow{margin-bottom:10px}
+.selrow label{font-size:13px;display:block;margin-bottom:4px}
+button.run{width:100%;padding:13px;font-family:var(--mono);font-size:13px;font-weight:600;
+  letter-spacing:.1em;text-transform:uppercase;color:#fff;background:var(--steel);
+  border:0;border-radius:4px;cursor:pointer;margin-top:6px}
+button.run:hover{background:var(--steel2)}
+
+/* ---------- canvas schematic ---------- */
+.schem{background:#F7FAFD;border:1px solid var(--line);border-radius:4px;
+  padding:8px;margin-bottom:14px}
+.schem canvas{display:block;width:100%;height:auto}
+.schem .cap{font-family:var(--mono);font-size:10.5px;color:var(--muted);
+  text-align:center;margin-top:4px}
+
+/* ---------- results ---------- */
+.empty{padding:70px 30px;text-align:center;color:var(--muted)}
+.empty .big{font-size:15px;margin-bottom:6px;color:var(--ink)}
+.resgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:1150px){.resgrid{grid-template-columns:1fr}}
+.res-span{grid-column:1/-1}
+.profile h3{font-family:var(--mono);font-size:12px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);margin:14px 0 8px}
+.profile h3:first-child{margin-top:0}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;
+  padding:6px 2px;border-bottom:1px solid #EDF1F6}
+.kv:last-child{border-bottom:0}
+.kv .val{font-family:var(--mono);font-weight:600;white-space:nowrap}
+.kv .pm{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:6px}
+.kpi{border:1px solid var(--line);border-radius:4px;padding:12px 14px;background:#FBFCFE}
+.kpi .lab{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.kpi .num{font-family:var(--mono);font-size:22px;font-weight:600;color:var(--steel)}
+table.dmg{width:100%;border-collapse:collapse;font-size:12.5px}
+table.dmg th{font-family:var(--mono);font-size:10.5px;font-weight:600;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:left;
+  padding:6px 8px;border-bottom:1px solid var(--line)}
+table.dmg td{padding:8px;border-bottom:1px solid #EDF1F6;vertical-align:middle}
+.bar{height:7px;background:#E8EDF4;border-radius:2px;overflow:hidden;min-width:70px}
+.bar i{display:block;height:100%;background:var(--amber);border-radius:2px}
+.bar.b6 i{background:var(--steel2)}
+.badge{font-family:var(--mono);font-size:10.5px;font-weight:600;padding:3px 8px;
+  border-radius:3px;white-space:nowrap}
+.badge.ok{color:var(--ok);background:#E8F4EE;border:1px solid #BFDECE}
+.note{font-size:11.5px;color:var(--muted);margin-top:10px;line-height:1.5}
+footer{margin-top:34px;font-family:var(--mono);font-size:11px;color:var(--muted)}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .35s ease}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="brand">
+    <h1>Bird-Strike Response Console</h1>
+    <div class="sub">Composite stiffened panel · soft-body impact · 3 ms / 6 ms</div>
+  </div>
+  <div class="chip">interactive demo · <b>computes locally</b> · no server</div>
+</header>
+
+<div class="demo-banner">
+  <b>DEMO MODE.</b> Outputs are computed from a representative response-surface
+  approximation with physically consistent trends — <u>not</u> from the trained
+  PINN weights. For thesis-grade predictions, use the validated model deployment.
+</div>
+
+<div class="grid">
+
+  <!-- ===================== INPUT PANEL ===================== -->
+  <div class="card">
+    <div class="hd"><span class="eyebrow">Design parameters</span></div>
+    <div class="bd">
+      <div class="schem">
+        <canvas id="xsec" width="640" height="380"
+                aria-label="Stiffener cross-section, drawn to scale"></canvas>
+        <div class="cap" id="xsecCap">stiffener cross-section (to scale)</div>
+      </div>
+      <form id="form">
+        <fieldset><legend>Laminate</legend><div id="fsLaminate"></div></fieldset>
+        <fieldset><legend>Stiffener geometry (mm)</legend><div id="fsStiff"></div></fieldset>
+        <fieldset><legend>Configuration</legend><div id="fsConfig"></div></fieldset>
+        <button class="run" type="submit">Run prediction</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== RESULTS PANEL ===================== -->
+  <div id="results">
+    <div class="card"><div class="empty">
+      <div class="big">No prediction yet</div>
+      Adjust the design parameters and run a prediction.<br>
+      All computation happens instantly in your browser.
+    </div></div>
+  </div>
+
+</div>
+
+<footer>
+  Demonstration interface for a physics-informed surrogate of Abaqus/Explicit bird-strike
+  simulations · irreversibility-constrained · illustrative coefficients ·
+  research/demo tool, not a certification instrument.
+</footer>
+</div>
+
+<script>
+"use strict";
+/* =====================================================================
+   EDIT HERE — input definitions.
+   Change ranges/options to match your dataset; nothing else needs edits.
+   ===================================================================== */
+const CONT = [
+  {k:"thickness", label:"Panel thickness class",  min:1,   max:5,   step:0.1,  val:3,     grp:"lam"},
+  {k:"ns",        label:"Stiffeners on panel",    min:2,   max:8,   step:1,    val:4,     grp:"lam"},
+  {k:"tp",        label:"Ply thickness (mm)",     min:0.10,max:0.20,step:0.005,val:0.125, grp:"lam"},
+  {k:"web_h",     label:"Web height",             min:30,  max:80,  step:1,    val:50,    grp:"geo"},
+  {k:"flange_w",  label:"Flange width",           min:30,  max:80,  step:1,    val:50,    grp:"geo"},
+  {k:"web_t",     label:"Web thickness",          min:2,   max:6,   step:0.125,val:3.125, grp:"geo"},
+  {k:"flange_t",  label:"Flange thickness",       min:1,   max:4,   step:0.125,val:1.5625,grp:"geo"},
+  {k:"length",    label:"Stiffener length",       min:400, max:600, step:10,   val:500,   grp:"geo"},
+];
+const CATS = [
+  {k:"ply",  label:"Ply orientation schedule",
+   options:["[0/90]s","[±45]s","[0/±45/90]s (quasi-iso)","[0/90/±45]2s"],
+   factor:{ "[0/90]s":1.10, "[±45]s":0.92, "[0/±45/90]s (quasi-iso)":1.00, "[0/90/±45]2s":0.96 }},
+  {k:"mat",  label:"Material orientation",
+   options:["0°","45°","90°"],
+   factor:{ "0°":1.00, "45°":1.06, "90°":1.12 }},
+  {k:"stype",label:"Stiffener type",
+   options:["T-section","I-section","Straight blade"],
+   factor:{ "T-section":1.00, "I-section":0.88, "Straight blade":1.18 }},
+];
+
+/* =====================================================================
+   RESPONSE-SURFACE APPROXIMATION (illustrative, deterministic).
+   Encodes physically sensible trends:
+     • stiffer designs (thicker panel, more/deeper stiffeners) → less
+       displacement & damage, higher absorbed internal energy fraction;
+     • damage(6ms) = damage(3ms) + positive increment  → irreversibility
+       holds by construction;
+     • ALLAE tied to a bounded fraction of ALLIE      → mesh stability.
+   ===================================================================== */
+const nrm = (v,c)=> (v-c.min)/(c.max-c.min);            // 0..1
+function stiffnessIndex(x){
+  // weighted structural stiffness proxy S ∈ (0,1)
+  return 0.32*x.thickness + 0.16*x.ns + 0.10*x.tp
+       + 0.14*x.web_h + 0.10*x.flange_w + 0.08*x.web_t
+       + 0.06*x.flange_t + 0.04*x.length;
+}
+function predict(raw, cats){
+  // normalized inputs
+  const x={}; CONT.forEach(c=>x[c.k]=nrm(raw[c.k],c));
+  const S=Math.min(1,Math.max(0,stiffnessIndex(x)));
+  const kd = CATS[0].factor[cats.ply]*CATS[1].factor[cats.mat]*CATS[2].factor[cats.stype];
+  // mild deterministic nonlinearity so the surface isn't flat
+  const wob=(a)=>1+0.10*Math.sin(6.0*x.web_h+3.0*x.thickness+a)
+                 +0.06*Math.cos(4.0*x.flange_w+2.0*x.ns+a);
+
+  /* ---- displacement (mm-scale) ---- */
+  const disp3 = 14.0*Math.exp(-1.35*S)*(0.9+0.2*kd)*wob(0.3);
+  const disp6 = disp3*(1.03+0.05*(1-S));
+
+  /* ---- damage areas (mm²-scale), 4 modes ---- */
+  const base3={fiber_tensile:3200, fiber_compressive:9000,
+               matrix_tensile:26000, matrix_compressive:5200};
+  const growth={fiber_tensile:1.28, fiber_compressive:1.14,
+                matrix_tensile:1.06, matrix_compressive:1.42};
+  const dmg={};
+  let i=0;
+  for(const m of Object.keys(base3)){
+    const d3 = base3[m]*kd*Math.exp(-1.7*S)*wob(1.1+0.7*i);
+    const d6 = d3*(growth[m]+0.22*(1-S));   // strictly ≥ d3 → irreversibility
+    dmg[m]={d3:Math.max(d3,0), d6:Math.max(d6,0)};
+    i++;
+  }
+
+  /* ---- energies (mJ-scale) ---- */
+  const E0=2.8e6;                                  // impact energy scale
+  const allie3 = E0*(0.10+0.14*S)*kd*wob(2.2);
+  const allie6 = allie3*(9.5+5.0*S);               // internal energy matures
+  const allke3 = E0*(0.85-0.35*S)*wob(2.9);
+  const allke6 = allke3*(0.55+0.15*(1-S));         // KE decays as it converts
+  const fA3=0.055+0.035*(1-S), fA6=0.075+0.045*(1-S);   // bounded ALLAE/ALLIE
+  const allae3 = Math.min(fA3,0.098)*allie3;       // mesh-stability constraint
+  const allae6 = Math.min(fA6,0.120)*allie6;
+  const allse3 = 0.30*allie3*wob(3.7);
+  const allse6 = 0.42*allie6;
+
+  const out={
+    disp_3ms:disp3, disp_6ms:disp6,
+    ALLIE_3ms:allie3, ALLIE_6ms:allie6, ALLKE_3ms:allke3, ALLKE_6ms:allke6,
+    ALLAE_3ms:allae3, ALLAE_6ms:allae6, ALLSE_3ms:allse3, ALLSE_6ms:allse6,
+  };
+  for(const m of Object.keys(dmg)){
+    out[m+"_3ms"]=dmg[m].d3; out[m+"_6ms"]=dmg[m].d6;
+  }
+  // illustrative "ensemble spread": grows away from mid-design-space
+  const off=CONT.reduce((s,c)=>s+Math.abs(nrm(raw[c.k],c)-0.5),0)/CONT.length;
+  const rel=0.02+0.08*off;
+  const std={}; for(const k in out) std[k]=out[k]*rel;
+  return {out,std};
+}
+
+/* =====================================================================
+   UI BUILD
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const fmt=v=>{const a=Math.abs(v);
+  if(a>=1e6)return (v/1e6).toFixed(2)+" M";
+  if(a>=1e3)return (v/1e3).toFixed(1)+" k";
+  if(a>=10)return v.toFixed(1);
+  return v.toFixed(3);};
+const DLBL={fiber_tensile:"Fibre tensile",fiber_compressive:"Fibre compressive",
+  matrix_tensile:"Matrix tensile",matrix_compressive:"Matrix compressive"};
+
+function buildForm(){
+  for(const c of CONT){
+    const host=c.grp==="geo"?$("#fsStiff"):$("#fsLaminate");
+    const row=document.createElement("div");row.className="frow";
+    row.innerHTML=
+      `<label for="in_${c.k}">${c.label}
+         <span class="cur" id="cur_${c.k}">${c.val}</span></label>
+       <input type="range" id="in_${c.k}" min="${c.min}" max="${c.max}"
+              step="${c.step}" value="${c.val}">
+       <div class="rng"><span>${c.min}</span><span>${c.max}</span></div>`;
+    host.appendChild(row);
+  }
+  for(const c of CATS){
+    const div=document.createElement("div");div.className="selrow";
+    div.innerHTML=`<label for="sel_${c.k}">${c.label}</label>
+      <select id="sel_${c.k}">${c.options.map(o=>`<option>${o}</option>`).join("")}</select>`;
+    $("#fsConfig").appendChild(div);
+  }
+  document.querySelectorAll("#form input,#form select")
+    .forEach(el=>el.addEventListener("input",onInput));
+  onInput();
+}
+function readInputs(){
+  const raw={},cats={};
+  CONT.forEach(c=>raw[c.k]=parseFloat($("#in_"+c.k).value));
+  CATS.forEach(c=>cats[c.k]=$("#sel_"+c.k).value);
+  return {raw,cats};
+}
+function onInput(){
+  CONT.forEach(c=>$("#cur_"+c.k).textContent=$("#in_"+c.k).value);
+  drawXsec();
+}
+
+/* =====================================================================
+   CANVAS — cross-section drawn strictly to scale, live
+   ===================================================================== */
+function drawXsec(){
+  const cv=$("#xsec"),ctx=cv.getContext("2d");
+  const W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);
+  // blueprint micro-grid
+  ctx.strokeStyle="rgba(43,91,138,.10)";ctx.lineWidth=1;
+  for(let gx=0;gx<=W;gx+=32){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+  for(let gy=0;gy<=H;gy+=32){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+
+  const {raw,cats}=readInputs();
+  const h=raw.web_h,fw=raw.flange_w,wt=raw.web_t,ft=raw.flange_t;
+  const kind=cats.stype.startsWith("I")?"I":cats.stype.startsWith("Str")?"blade":"T";
+
+  // one scale factor for BOTH axes → strictly to scale
+  const totH=h+2*ft, s=Math.min((W*0.55)/Math.max(fw,wt), (H*0.60)/totH);
+  const cx=W/2, baseY=H-70;
+  const ph=h*s, pfw=fw*s, pwt=Math.max(wt*s,2), pft=Math.max(ft*s,2);
+
+  // panel skin
+  ctx.fillStyle="#C9D6E4";ctx.strokeStyle="#8FA6BC";ctx.lineWidth=2;
+  ctx.fillRect(50,baseY,W-100,16);ctx.strokeRect(50,baseY,W-100,16);
+  // members
+  const mem=(x,y,w2,h2)=>{ctx.fillStyle="#DCE9F5";ctx.strokeStyle="#1D4E7A";
+    ctx.lineWidth=3;ctx.fillRect(x,y,w2,h2);ctx.strokeRect(x,y,w2,h2);};
+  mem(cx-pwt/2,baseY-ph,pwt,ph);                       // web
+  if(kind!=="blade") mem(cx-pfw/2,baseY-ph-pft,pfw,pft); // top flange
+  if(kind==="I")     mem(cx-pfw/2,baseY-pft,pfw,pft);    // bottom flange
+
+  // dimension callouts
+  ctx.strokeStyle="#A66A12";ctx.fillStyle="#7A5410";ctx.lineWidth=1.5;
+  ctx.font="600 15px 'IBM Plex Mono',monospace";
+  const dx=cx+Math.max(pfw,pwt)/2+26;
+  ctx.beginPath();ctx.moveTo(dx,baseY);ctx.lineTo(dx,baseY-ph);ctx.stroke();
+  ctx.fillText(`h = ${h}`,dx+8,baseY-ph/2);
+  if(kind!=="blade"){
+    const dy=baseY-ph-pft-18;
+    ctx.beginPath();ctx.moveTo(cx-pfw/2,dy);ctx.lineTo(cx+pfw/2,dy);ctx.stroke();
+    ctx.fillText(`w = ${fw}`,cx-24,dy-8);
+  }
+  ctx.fillStyle="#5B6B7C";ctx.font="13px 'IBM Plex Mono',monospace";
+  ctx.fillText(`web t = ${wt}   flange t = ${ft}  (mm)`,56,H-16);
+
+  $("#xsecCap").textContent=
+    `${kind==="blade"?"straight-blade":kind+"-section"} stiffener — drawn to scale`;
+}
+
+/* =====================================================================
+   RENDER RESULTS
+   ===================================================================== */
+$("#form").addEventListener("submit",ev=>{
+  ev.preventDefault();
+  const {raw,cats}=readInputs();
+  const {out,std}=predict(raw,cats);
+  render(out,std);
+});
+
+function profileList(out,std,t){
+  const rows=[["Displacement","disp"],["ALLIE (internal E)","ALLIE"],
+    ["ALLKE (kinetic E)","ALLKE"],["ALLAE (artificial E)","ALLAE"],
+    ["ALLSE (strain E)","ALLSE"]];
+  return rows.map(([lbl,k])=>{
+    const key=k+"_"+t;
+    return `<div class="kv"><span>${lbl}</span>
+      <span><span class="val">${fmt(out[key])}</span>
+      <span class="pm">± ${fmt(std[key])}</span></span></div>`;
+  }).join("")+
+  Object.keys(DLBL).map(m=>{
+    const key=m+"_"+t;
+    return `<div class="kv"><span>${DLBL[m]} area</span>
+      <span><span class="val">${fmt(out[key])}</span>
+      <span class="pm">± ${fmt(std[key])}</span></span></div>`;
+  }).join("");
+}
+
+function render(out,std){
+  const dmgKeys=Object.keys(DLBL);
+  const max3=Math.max(...dmgKeys.map(k=>out[k+"_3ms"]),1e-9);
+  const max6=Math.max(...dmgKeys.map(k=>out[k+"_6ms"]),1e-9);
+  const rows=dmgKeys.map(k=>{
+    const a=out[k+"_3ms"],b=out[k+"_6ms"];
+    const ok=b>=a-1e-9;      // true by construction
+    return `<tr><td>${DLBL[k]}</td>
+      <td><span class="val">${fmt(a)}</span>
+        <div class="bar"><i style="width:${100*a/max3}%"></i></div></td>
+      <td><span class="val">${fmt(b)}</span>
+        <div class="bar b6"><i style="width:${100*b/max6}%"></i></div></td>
+      <td><span class="badge ok">${ok?"✓ irreversible":""}</span></td></tr>`;
+  }).join("");
+  const stabOK3=out.ALLAE_3ms<=0.1*out.ALLIE_3ms;
+  const stabOK6=out.ALLAE_6ms<=0.1*out.ALLIE_6ms;
+
+  $("#results").innerHTML=`
+    <div class="resgrid">
+      <div class="card res-span">
+        <div class="hd"><span class="eyebrow">Composite damage — 3 ms (amber) → 6 ms (blue)</span>
+          <span class="pm">irreversibility enforced: d(6 ms) ≥ d(3 ms)</span></div>
+        <div class="bd"><table class="dmg">
+          <tr><th>Damage mode</th><th>@ 3 ms</th><th>@ 6 ms</th><th>Physics</th></tr>
+          ${rows}</table></div>
+      </div>
+
+      <div class="card profile">
+        <div class="hd"><span class="eyebrow">3 ms profile</span></div>
+        <div class="bd">
+          <div class="kpis"><div class="kpi"><div class="lab">Displacement @ 3 ms</div>
+            <span class="num">${fmt(out.disp_3ms)}</span>
+            <span class="pm"> ± ${fmt(std.disp_3ms)}</span></div>
+          <div class="kpi"><div class="lab">ALLAE / ALLIE</div>
+            <span class="num">${(100*out.ALLAE_3ms/out.ALLIE_3ms).toFixed(1)}%</span>
+            <span class="pm">${stabOK3?"within 10% bound":"above 10% bound"}</span></div></div>
+          ${profileList(out,std,"3ms")}
+        </div>
+      </div>
+
+      <div class="card profile">
+        <div class="hd"><span class="eyebrow">6 ms profile</span></div>
+        <div class="bd">
+          <div class="kpis"><div class="kpi"><div class="lab">Displacement @ 6 ms</div>
+            <span class="num">${fmt(out.disp_6ms)}</span>
+            <span class="pm"> ± ${fmt(std.disp_6ms)}</span></div>
+          <div class="kpi"><div class="lab">ALLAE / ALLIE</div>
+            <span class="num">${(100*out.ALLAE_6ms/out.ALLIE_6ms).toFixed(1)}%</span>
+            <span class="pm">${stabOK6?"within 10% bound":"above 10% bound"}</span></div></div>
+          ${profileList(out,std,"6ms")}
+        </div>
+      </div>
+    </div>
+    <p class="note">Demo-mode outputs from an illustrative response surface with
+    enforced physics (damage irreversibility; bounded artificial energy).
+    ± values illustrate ensemble-style uncertainty growing toward the edges of
+    the design space. Not trained-model predictions.</p>`;
+}
+
+buildForm();
+</script>
+</body>
+</html>
